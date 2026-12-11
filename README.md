@@ -14,6 +14,9 @@ through it [Bevy](https://bevy.org)'s GPU-driven rendering (GPU culling with
 `multi_draw_indexed_indirect_count`): meshes go missing in some frames,
 depending on how long the compute work takes.
 
+A test of the same fault through wgpu, and a tested workaround for
+wgpu-hal, are in [`wgpu/`](wgpu/README.md).
+
 ## Device
 
 - Meta Quest 3, build `oculus/eureka/eureka:14/UP1A.231005.007.A1/53145330033300520:user`

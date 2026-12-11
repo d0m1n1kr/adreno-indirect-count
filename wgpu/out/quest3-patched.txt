@@ -1,0 +1,6 @@
+VALIDATION_INDIRECT_CALL false Count    spin    0: frames without the draw   0 of 120
+VALIDATION_INDIRECT_CALL false Count    spin 1000: frames without the draw   0 of 120
+VALIDATION_INDIRECT_CALL true  Count    spin 1000: frames without the draw   0 of 120
+VALIDATION_INDIRECT_CALL false NoCount  spin 1000: frames without the draw   0 of 120
+VALIDATION_INDIRECT_CALL true  NoCount  spin    0: frames without the draw 120 of 120
+VALIDATION_INDIRECT_CALL true  NoCount  spin 1000: frames without the draw 120 of 120

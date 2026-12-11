@@ -1,0 +1,61 @@
+diff -ru a/wgpu-hal/src/vulkan/adapter.rs b/wgpu-hal/src/vulkan/adapter.rs
+--- a/wgpu-hal/src/vulkan/adapter.rs	2026-12-11 07:44:21
++++ b/wgpu-hal/src/vulkan/adapter.rs	2026-12-11 07:44:21
+@@ -2302,6 +2302,10 @@
+                 phd_capabilities.properties.vendor_id == db::qualcomm::VENDOR,
+             );
+             workarounds.set(
++                super::Workarounds::INDIRECT_BARRIER_IN_PASS_COMMAND_BUFFER,
++                phd_capabilities.properties.vendor_id == db::qualcomm::VENDOR,
++            );
++            workarounds.set(
+                 super::Workarounds::FORCE_FILL_BUFFER_WITH_SIZE_GREATER_4096_ALIGNED_OFFSET_16,
+                 phd_capabilities.properties.vendor_id == db::nvidia::VENDOR,
+             );
+diff -ru a/wgpu-hal/src/vulkan/command.rs b/wgpu-hal/src/vulkan/command.rs
+--- a/wgpu-hal/src/vulkan/command.rs	2026-12-11 07:44:21
++++ b/wgpu-hal/src/vulkan/command.rs	2026-12-11 07:44:25
+@@ -899,6 +899,25 @@
+             self.device
+                 .raw
+                 .cmd_set_scissor(self.active, 0, &[render_area]);
++            if self
++                .device
++                .workarounds
++                .contains(super::Workarounds::INDIRECT_BARRIER_IN_PASS_COMMAND_BUFFER)
++            {
++                self.device.raw.cmd_pipeline_barrier(
++                    self.active,
++                    vk::PipelineStageFlags::COMPUTE_SHADER | vk::PipelineStageFlags::TRANSFER,
++                    vk::PipelineStageFlags::DRAW_INDIRECT,
++                    vk::DependencyFlags::empty(),
++                    &[vk::MemoryBarrier::default()
++                        .src_access_mask(
++                            vk::AccessFlags::SHADER_WRITE | vk::AccessFlags::TRANSFER_WRITE,
++                        )
++                        .dst_access_mask(vk::AccessFlags::INDIRECT_COMMAND_READ)],
++                    &[],
++                    &[],
++                );
++            }
+             self.device.raw.cmd_begin_render_pass(
+                 self.active,
+                 &vk_info,
+diff -ru a/wgpu-hal/src/vulkan/mod.rs b/wgpu-hal/src/vulkan/mod.rs
+--- a/wgpu-hal/src/vulkan/mod.rs	2026-12-11 07:44:21
++++ b/wgpu-hal/src/vulkan/mod.rs	2026-12-11 07:44:21
+@@ -461,6 +461,14 @@
+         /// As such, we need to make sure all calls to vkCmdFillBuffer are aligned to 16 bytes
+         /// if they cover a range of 4096 bytes or more.
+         const FORCE_FILL_BUFFER_WITH_SIZE_GREATER_4096_ALIGNED_OFFSET_16 = 0x4;
++        /// Qualcomm (seen on the Adreno 740 of the Meta Quest 3) does not honour a
++        /// barrier at the end of one command buffer for the count read of
++        /// `vkCmdDraw*IndirectCount` in the next command buffer of the same
++        /// submit: the draw reads a stale count. wgpu-core records a render pass's
++        /// barriers in a "Pre Pass" command buffer of their own, so this repeats
++        /// the dependency of indirect reads on shader and transfer writes inside
++        /// the pass's command buffer, before the render pass begins.
++        const INDIRECT_BARRIER_IN_PASS_COMMAND_BUFFER = 0x8;
+     }
+ );
+ 

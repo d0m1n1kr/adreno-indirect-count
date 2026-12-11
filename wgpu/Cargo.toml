@@ -1,0 +1,13 @@
+[package]
+name = "wgpu-indirect-count"
+version = "0.1.0"
+edition = "2024"
+description = "The Adreno indirect-count fault through wgpu, and a test of a wgpu-hal workaround"
+publish = false
+
+[dependencies]
+wgpu = "=30.0.2"
+pollster = "0.4"
+
+[profile.release]
+debug = false

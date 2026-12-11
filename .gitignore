@@ -3,3 +3,4 @@ out/apk/
 out/android-binaries-*
 out/*.apk
 out/*.idsig
+wgpu/vendor/
