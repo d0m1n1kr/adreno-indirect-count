@@ -51,8 +51,8 @@ enum Barrier {
     /// A global memory barrier ALL_COMMANDS / MEMORY_WRITE -> ALL_COMMANDS /
     /// MEMORY_READ | MEMORY_WRITE.
     Full,
-    /// No barrier at all: invalid. Only run under the validation layer, to show
-    /// that its synchronization validation reports the missing barrier.
+    /// No barrier before the draw: invalid. Only run under the validation
+    /// layer, to see whether it reports the missing barrier.
     Missing,
 }
 
@@ -92,6 +92,9 @@ struct Variant {
     /// in one vkQueueSubmit. wgpu records barriers into a command buffer of
     /// their own, so it splits before and after the barrier.
     split: Split,
+    /// Invalid on purpose, for the checks of the validation layer: a
+    /// vkCmdFillBuffer of the count buffer first, with no barrier after it.
+    fill_first: bool,
 }
 
 const SHADERS: &str = r#"
@@ -184,10 +187,13 @@ unsafe extern "system" fn on_message(
                 CStr::from_ptr(p).to_string_lossy().into_owned()
             }
         };
+        // Keyed by the whole text, so that two hazards of the same kind (one
+        // message id) on different commands are both shown.
         let id = format!("{severity:?} {}", text(data.p_message_id_name));
+        let key = format!("{id}: {}", text(data.p_message));
         let message = text(data.p_message);
         let mut messages = MESSAGES.lock().unwrap();
-        let entry = messages.entry(id.clone()).or_insert((0, message.clone()));
+        let entry = messages.entry(key).or_insert((0, message.clone()));
         entry.0 += 1;
         if entry.0 == 1 {
             say(&format!("validation: {id}: {message}"));
@@ -255,9 +261,16 @@ impl Gpu {
             ));
             // Core validation plus synchronization validation.
             let on: [vk::Bool32; 1] = [vk::TRUE];
+            let off: [vk::Bool32; 1] = [vk::FALSE];
             let settings = [
                 bool_setting(c"validate_core", &on),
                 bool_setting(c"validate_sync", &on),
+                // Every message, not only the first ten of each id.
+                bool_setting(c"enable_message_limit", &off),
+                // Without it, synchronization validation does not track what the
+                // compute shaders write, and misses a missing compute -> draw barrier.
+                bool_setting(c"syncval_shader_accesses_heuristic", &on),
+                bool_setting(c"syncval_full_validation", &on),
             ];
             let mut layer_settings = vk::LayerSettingsCreateInfoEXT::default().settings(&settings);
             // The same through VK_EXT_validation_features, which older layers read.
@@ -709,20 +722,23 @@ unsafe fn run(gpu: &Gpu, v: Variant) -> usize {
             let mut used = 0;
             d.begin_command_buffer(cb, &vk::CommandBufferBeginInfo::default())
                 .unwrap();
-            // 0. the previous frame's draw must have read the count and arguments
+            // 0. the previous frame's draw must have read the count and arguments,
+            // and its compute writes must be done, before this frame writes them
             d.cmd_pipeline_barrier(
                 cb,
-                vk::PipelineStageFlags::DRAW_INDIRECT,
+                vk::PipelineStageFlags::DRAW_INDIRECT | vk::PipelineStageFlags::COMPUTE_SHADER,
                 vk::PipelineStageFlags::COMPUTE_SHADER,
                 vk::DependencyFlags::empty(),
-                &[],
+                &[vk::MemoryBarrier::default()
+                    .src_access_mask(vk::AccessFlags::SHADER_WRITE)
+                    .dst_access_mask(vk::AccessFlags::SHADER_READ | vk::AccessFlags::SHADER_WRITE)],
                 &[],
                 &[],
             );
 
-            if v.barrier == Barrier::Missing {
-                // Also a plain write-after-write hazard for the check: a fill
-                // of the count buffer, then the compute write, no barrier.
+            if v.fill_first {
+                // A plain hazard for the check: a fill of the count buffer,
+                // then the compute write, no barrier.
                 d.cmd_fill_buffer(cb, count.raw, 0, vk::WHOLE_SIZE, 0);
             }
             // 1. reset the count
@@ -974,8 +990,9 @@ fn report_messages(during: &str, gpu: &Gpu) {
         "validation during {during}: {} kind(s) of message",
         messages.len()
     ));
-    for (id, (count, _)) in messages.iter() {
-        say(&format!("validation: {count:>6} x {id}"));
+    for (key, (count, _)) in messages.iter() {
+        let short: String = key.lines().next().unwrap_or("").chars().take(260).collect();
+        say(&format!("validation: {count:>6} x {short}"));
     }
     messages.clear();
 }
@@ -999,6 +1016,7 @@ pub fn run_all() -> usize {
                 copy_count_out: false,
                 pipelined: false,
                 split,
+                fill_first: false,
             };
             variants.push(Variant { spin: 0, ..base });
             variants.push(base);
@@ -1019,6 +1037,7 @@ pub fn run_all() -> usize {
             copy_count_out: false,
             pipelined: true,
             split: Split::AfterBarrier,
+            fill_first: false,
         });
         // A workaround: a copy from the count buffer, recorded with the barrier
         // in the draw's command buffer.
@@ -1029,6 +1048,7 @@ pub fn run_all() -> usize {
             copy_count_out: true,
             pipelined: false,
             split: Split::Both,
+            fill_first: false,
         });
         let mut wrong = 0;
         for v in variants {
@@ -1038,24 +1058,40 @@ pub fn run_all() -> usize {
         }
         say(&format!("{wrong} variant(s) lost draws"));
         report_messages("the variants", &gpu);
-        // Under the validation layer: a frame without the barrier, which the
-        // synchronization validation must report (not counted above).
+        // Under the validation layer, invalid on purpose and not counted above:
+        // whether the layer reports a missing barrier.
         if gpu.messenger.is_some() {
+            let check = Variant {
+                spin: 1000,
+                barrier: Barrier::Buffer,
+                draw: DrawCall::IndirectCount,
+                copy_count_out: false,
+                pipelined: false,
+                split: Split::None,
+                fill_first: false,
+            };
             say(
-                "check of the validation layer: a fill of the count buffer and no barrier before the draw (invalid on purpose)",
+                "check 1 of the validation layer: no barrier between the compute write and the draw",
             );
             run(
                 &gpu,
                 Variant {
-                    spin: 1000,
                     barrier: Barrier::Missing,
-                    draw: DrawCall::IndirectCount,
-                    copy_count_out: false,
-                    pipelined: false,
-                    split: Split::None,
+                    ..check
                 },
             );
-            report_messages("the check", &gpu);
+            report_messages("check 1", &gpu);
+            say(
+                "check 2 of the validation layer: a fill of the count buffer with no barrier after it",
+            );
+            run(
+                &gpu,
+                Variant {
+                    fill_first: true,
+                    ..check
+                },
+            );
+            report_messages("check 2", &gpu);
         }
         gpu.device.destroy_device(None);
         if let Some((utils, messenger)) = &gpu.messenger {

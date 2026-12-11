@@ -20,18 +20,25 @@ waited     split Both            spin     0  IndirectCount  barrier Buffer  copy
 waited     split Both            spin  1000  IndirectCount  barrier Buffer  copy count out false  frames without the draw: 200 of 200  WRONG  first 40: ........................................
 waited     split Both            spin  1000  IndirectCount  barrier Full    copy count out false  frames without the draw: 200 of 200  WRONG  first 40: ........................................
 waited     split Both            spin  1000  Indirect       barrier Buffer  copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
-pipelined  split AfterBarrier    spin  1000  IndirectCount  barrier Buffer  copy count out false  frames without the draw: 199 of 200  WRONG  first 40: ......................X.................
+pipelined  split AfterBarrier    spin  1000  IndirectCount  barrier Buffer  copy count out false  frames without the draw: 200 of 200  WRONG  first 40: ........................................
 waited     split Both            spin  1000  IndirectCount  barrier Buffer  copy count out true   frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 5 variant(s) lost draws
 validation during the variants: 0 kind(s) of message
-check of the validation layer: a fill of the count buffer and no barrier before the draw (invalid on purpose)
-validation: ERROR SYNC-HAZARD-READ-AFTER-WRITE: vkCmdDrawIndexedIndirectCount(): READ_AFTER_WRITE hazard detected. vkCmdDrawIndexedIndirectCount reads draw count VkBuffer 0x1fb00000001fb, which was previously written by vkCmdFillBuffer. 
-No sufficient synchronization is present to ensure that a read (VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT) at VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT does not conflict with a prior write (VK_ACCESS_2_TRANSFER_WRITE_BIT) at VK_PIPELINE_STAGE_2_CLEAR_BIT.
+check 1 of the validation layer: no barrier between the compute write and the draw
+validation: ERROR SYNC-HAZARD-READ-AFTER-WRITE: vkCmdDrawIndexedIndirectCount(): READ_AFTER_WRITE hazard detected. vkCmdDrawIndexedIndirectCount reads draw count VkBuffer 0x1fb00000001fb, which was previously written by vkCmdDispatch. 
+No sufficient synchronization is present to ensure that a read (VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT) at VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT does not conflict with a prior write (VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT) at VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT.
 Buffer access region: {
   offset = 0
   size = 4
 }
 waited     split None            spin  1000  IndirectCount  barrier Missing  copy count out false  frames without the draw: 200 of 200  WRONG  first 40: ........................................
-validation during the check: 1 kind(s) of message
-validation:     10 x ERROR SYNC-HAZARD-READ-AFTER-WRITE
+validation during check 1: 1 kind(s) of message
+validation:    200 x ERROR SYNC-HAZARD-READ-AFTER-WRITE: vkCmdDrawIndexedIndirectCount(): READ_AFTER_WRITE hazard detected. vkCmdDrawIndexedIndirectCount reads draw count VkBuffer 0x1fb00000001fb, which was previously written by vkCmdDispatch. 
+check 2 of the validation layer: a fill of the count buffer with no barrier after it
+validation: ERROR SYNC-HAZARD-WRITE-AFTER-WRITE: vkCmdDispatch(): WRITE_AFTER_WRITE hazard detected. Shader stage VK_SHADER_STAGE_COMPUTE_BIT writes to VkBuffer 0x2170000000217, which was previously written by vkCmdFillBuffer. 
+The buffer is referenced by descriptor binding 0 (VK_DESCRIPTOR_TYPE_STORAGE_BUFFER) from descriptor set 0 (VkDescriptorSet 0x2280000000228), VkPipeline 0x2250000000225.
+No sufficient synchronization is present to ensure that a write (VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT) at VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT does not conflict with a prior write (VK_ACCESS_2_TRANSFER_WRITE_BIT) at VK_PIPELINE_STAGE_2_CLEAR_BIT.
+waited     split None            spin  1000  IndirectCount  barrier Buffer  copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+validation during check 2: 1 kind(s) of message
+validation:    200 x ERROR SYNC-HAZARD-WRITE-AFTER-WRITE: vkCmdDispatch(): WRITE_AFTER_WRITE hazard detected. Shader stage VK_SHADER_STAGE_COMPUTE_BIT writes to VkBuffer 0x2170000000217, which was previously written by vkCmdFillBuffer. 
 done

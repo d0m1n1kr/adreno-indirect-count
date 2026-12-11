@@ -25,6 +25,8 @@ depending on how long the compute work takes.
 
 ## What each frame does
 
+0. barrier `DRAW_INDIRECT|COMPUTE_SHADER`/`SHADER_WRITE` → `COMPUTE_SHADER`/`SHADER_READ|SHADER_WRITE`
+   (after the previous frame)
 1. compute `reset`: `count = 0`
 2. barrier `COMPUTE_SHADER`/`SHADER_WRITE` → `COMPUTE_SHADER`/`SHADER_READ|SHADER_WRITE`
 3. compute `build`: loops `spin` times (`spin` is read from a buffer), then
@@ -62,19 +64,25 @@ validation layer). Frames without the draw, of 200:
 
 ### Validation
 
-Under `VK_LAYER_KHRONOS_validation` 1.4.363.1, with core and synchronization
-validation on, the variants above produce **no message**.
+Under `VK_LAYER_KHRONOS_validation` 1.4.363.1, the variants above produce **no
+message**. The layer runs with core and synchronization validation, and with
+the layer settings `syncval_shader_accesses_heuristic` and
+`syncval_full_validation` on. Every message is shown, with
+`enable_message_limit` off.
 
-As a check that the layer works, the program then runs one invalid frame on
-purpose: a `vkCmdFillBuffer` of the count buffer with no barrier, and no
-barrier before the draw. For that frame the layer reports
-`SYNC-HAZARD-READ-AFTER-WRITE` (`vkCmdDrawIndexedIndirectCount reads draw
-count …, which was previously written by vkCmdFillBuffer`).
+As a check that the layer would see a missing barrier, the program then runs
+two frames that are invalid on purpose:
 
-In that same frame the layer does not report the compute shader's write to
-the count without a barrier before the draw. So its synchronization validation
-does not seem to track that shader write here. That the barriers above are
-the right ones rests on the spec, not on the layer.
+| check | the layer reports |
+| --- | --- |
+| 1: no barrier between the compute write and the draw | `SYNC-HAZARD-READ-AFTER-WRITE`: `vkCmdDrawIndexedIndirectCount reads draw count …, which was previously written by vkCmdDispatch` |
+| 2: a `vkCmdFillBuffer` of the count buffer with no barrier after it | `SYNC-HAZARD-WRITE-AFTER-WRITE`: `vkCmdDispatch … writes to VkBuffer …, which was previously written by vkCmdFillBuffer` |
+
+Without `syncval_shader_accesses_heuristic` the layer does not track what the
+compute shaders write. Check 1 then passes without a message, and the
+variants would pass whatever their barriers. With it, the layer found a
+missing write-after-write dependency between frames in an earlier version of
+this program (step 0 above).
 
 ### Workarounds
 
