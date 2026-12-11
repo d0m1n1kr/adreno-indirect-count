@@ -1,0 +1,19 @@
+[package]
+name = "adreno-indirect-count"
+version = "0.1.0"
+edition = "2024"
+description = "Minimal repro: vkCmdDrawIndexedIndirectCount reads its count before a preceding compute write is visible"
+publish = false
+
+[lib]
+# rlib for the executable, cdylib for the APK's NativeActivity.
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+ash = "0.38"
+# Only to turn the WGSL shaders in src/lib.rs into SPIR-V at start-up.
+naga = { version = "30", features = ["wgsl-in", "spv-out"] }
+
+[profile.release]
+debug = false
+

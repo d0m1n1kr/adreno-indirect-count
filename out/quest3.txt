@@ -1,0 +1,26 @@
+layers: []; validation messages: off (no validation layer); layer settings: off
+device: Adreno (TM) 740 (5143:43050b00), Vulkan 1.3.295, driver Qualcomm Technologies Inc. Adreno Vulkan Driver Driver Build: 810c66ceb7, Idb4ff819d7, 1782305085
+Date: 06/24/26
+Compiler Version: E031.50.14.00
+Driver Branch: 
+ (driverVersion 0x80345009)
+waited     split None            spin     0  IndirectCount  barrier Buffer  copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+waited     split None            spin  1000  IndirectCount  barrier Buffer  copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+waited     split None            spin  1000  IndirectCount  barrier Full    copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+waited     split None            spin  1000  Indirect       barrier Buffer  copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+waited     split BeforeBarrier   spin     0  IndirectCount  barrier Buffer  copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+waited     split BeforeBarrier   spin  1000  IndirectCount  barrier Buffer  copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+waited     split BeforeBarrier   spin  1000  IndirectCount  barrier Full    copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+waited     split BeforeBarrier   spin  1000  Indirect       barrier Buffer  copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+waited     split AfterBarrier    spin     0  IndirectCount  barrier Buffer  copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+waited     split AfterBarrier    spin  1000  IndirectCount  barrier Buffer  copy count out false  frames without the draw: 200 of 200  WRONG  first 40: ........................................
+waited     split AfterBarrier    spin  1000  IndirectCount  barrier Full    copy count out false  frames without the draw: 200 of 200  WRONG  first 40: ........................................
+waited     split AfterBarrier    spin  1000  Indirect       barrier Buffer  copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+waited     split Both            spin     0  IndirectCount  barrier Buffer  copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+waited     split Both            spin  1000  IndirectCount  barrier Buffer  copy count out false  frames without the draw: 200 of 200  WRONG  first 40: ........................................
+waited     split Both            spin  1000  IndirectCount  barrier Full    copy count out false  frames without the draw: 200 of 200  WRONG  first 40: ........................................
+waited     split Both            spin  1000  Indirect       barrier Buffer  copy count out false  frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+pipelined  split AfterBarrier    spin  1000  IndirectCount  barrier Buffer  copy count out false  frames without the draw: 199 of 200  WRONG  first 40: ........................................
+waited     split Both            spin  1000  IndirectCount  barrier Buffer  copy count out true   frames without the draw:   0 of 200  OK     first 40: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+5 variant(s) lost draws
+done
